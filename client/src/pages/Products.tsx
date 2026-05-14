@@ -1,20 +1,34 @@
 import { useState } from "react";
 import productsData from "@/data-products.json";
+import { trpc } from "@/lib/trpc";
 
 export default function Products() {
-  // Extract series from categories in productsData
-  const seriesList = productsData.categories.map((c: any, index: number) => ({
+  const { data: dbProducts = [], isLoading: productsLoading } = trpc.products.list.useQuery();
+  const { data: dbSeries = [] } = trpc.series.list.useQuery();
+
+  const fallbackSeries = productsData.categories.map((c: any, index: number) => ({
     id: index + 1,
     name: c.name,
     nameEn: c.id,
     description: c.description
   }));
 
+  const seriesList = dbSeries.length > 0 ? dbSeries : fallbackSeries;
   const [selectedSeries, setSelectedSeries] = useState<number>(seriesList[0]?.id || 1);
 
-  const displayProducts = productsData.products.filter(
-    (p: any) => p.category === seriesList.find((s: any) => s.id === selectedSeries)?.name
-  );
+  const fallbackProducts = productsData.products
+    .filter((p: any) => p.category === fallbackSeries.find((s: any) => s.id === selectedSeries)?.name)
+    .map((p: any) => ({
+      id: p.id,
+      name: p.name,
+      description: p.description,
+      imageUrl: p.image,
+      seriesId: selectedSeries,
+    }));
+
+  const displayProducts = dbProducts.length > 0
+    ? dbProducts.filter((p: any) => p.seriesId === selectedSeries)
+    : fallbackProducts;
 
   return (
     <div className="min-h-screen bg-white">
@@ -64,7 +78,11 @@ export default function Products() {
 
       {/* Products Grid */}
       <div className="container mx-auto px-4 py-16">
-        {displayProducts.length === 0 ? (
+        {productsLoading ? (
+          <div className="text-center py-32">
+            <p className="text-gray-400 text-xl">产品加载中...</p>
+          </div>
+        ) : displayProducts.length === 0 ? (
           <div className="text-center py-32">
             <p className="text-gray-400 text-xl">该系列暂无产品</p>
           </div>
@@ -74,9 +92,9 @@ export default function Products() {
               <a key={product.id} href={`/products/${product.id}`} className="group block bg-white hover:shadow-xl transition-shadow">
                   {/* Product Image */}
                   <div className="aspect-[16/10] overflow-hidden bg-gray-100">
-                    {product.image ? (
+                    {product.imageUrl ? (
                       <img
-                        src={product.image}
+                        src={product.imageUrl}
                         alt={product.name}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />

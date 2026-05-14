@@ -277,6 +277,7 @@ export async function createEmailUser(data: {
   if (!db) throw new Error("Database not available");
   
   await db.insert(users).values({
+    openId: `email:${data.email.toLowerCase()}`,
     email: data.email,
     name: data.name,
     passwordHash: data.passwordHash,

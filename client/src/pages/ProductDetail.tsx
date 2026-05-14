@@ -1,13 +1,31 @@
 import { useLocation, useParams } from "wouter";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
+import { trpc } from "@/lib/trpc";
 import productsData from "@/data-products.json";
 
 export default function ProductDetail() {
   const { id } = useParams<{ id: string }>();
   const [, setLocation] = useLocation();
+  const productId = id ? parseInt(id, 10) : null;
+  const { data: dbProduct, isLoading } = trpc.products.getById.useQuery(
+    productId || 0,
+    { enabled: !!productId }
+  );
 
-  const product = productsData.products.find((p: any) => p.id === id);
+  const fallbackProduct = productsData.products.find((p: any) => p.id === id);
+  const product = dbProduct || fallbackProduct;
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">加载中...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!product) {
     return (
@@ -20,7 +38,21 @@ export default function ProductDetail() {
     );
   }
 
-  const specs = product.features ? { "产品特点": product.features.join(" | ") } : {};
+  const rawSpecs = "specifications" in product ? product.specifications : undefined;
+  const specs =
+    rawSpecs && typeof rawSpecs === "string"
+      ? (() => {
+          try {
+            return JSON.parse(rawSpecs);
+          } catch {
+            return { "规格说明": rawSpecs };
+          }
+        })()
+      : "features" in product && product.features
+        ? { "产品特点": Array.isArray(product.features) ? product.features.join(" | ") : product.features }
+        : {};
+  const productImage = "imageUrl" in product ? product.imageUrl : product.image;
+  const productCategory = "category" in product ? product.category : undefined;
 
   return (
     <div className="min-h-screen bg-background">
@@ -43,7 +75,7 @@ export default function ProductDetail() {
         <div className="flex flex-wrap gap-12 pb-8 border-b border-border">
           <div>
             <p className="text-sm text-muted-foreground mb-2">产品系列</p>
-            <p className="text-lg font-semibold">{product.category || "未分类"}</p>
+            <p className="text-lg font-semibold">{productCategory || "未分类"}</p>
           </div>
         </div>
       </div>
@@ -51,10 +83,10 @@ export default function ProductDetail() {
       {/* 中部分：产品图片竖向排列 */}
       <div className="space-y-8">
         {/* 主图 */}
-        {product.image && (
+        {productImage && (
           <div className="w-screen h-96 bg-muted flex items-center justify-center overflow-hidden" style={{ marginLeft: 'calc(-50vw + 50%)' }}>
             <img
-              src={product.image}
+              src={productImage}
               alt={product.name}
               className="w-full h-full object-contain"
             />

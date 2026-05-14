@@ -19,8 +19,13 @@ async function seed() {
 
   const db = drizzle(process.env.DATABASE_URL);
   
-  const email = "TerryKang112@gmail.com";
-  const password = "kangjunqi3";
+  const email = process.env.ADMIN_EMAIL;
+  const password = process.env.ADMIN_PASSWORD;
+
+  if (!email || !password) {
+    console.error("ADMIN_EMAIL and ADMIN_PASSWORD are required");
+    process.exit(1);
+  }
   const name = "Terry Admin";
 
   console.log(`Checking for admin user: ${email}...`);

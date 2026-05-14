@@ -386,4 +386,15 @@ const EnhancedProductsPage: React.FC = () => {
                       </svg>
                       <span className="text-gray-700">专业咨询，定制解决方案</span>
                     </li>
-                  </ul
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default EnhancedProductsPage;

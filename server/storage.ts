@@ -2,6 +2,8 @@
 // Uses the Biz-provided storage proxy (Authorization: Bearer <token>)
 
 import { ENV } from './_core/env';
+import fs from "node:fs/promises";
+import path from "node:path";
 
 type StorageConfig = { baseUrl: string; apiKey: string };
 
@@ -72,6 +74,18 @@ export async function storagePut(
   data: Buffer | Uint8Array | string,
   contentType = "application/octet-stream"
 ): Promise<{ key: string; url: string }> {
+  if (!ENV.forgeApiUrl || !ENV.forgeApiKey) {
+    const key = normalizeKey(relKey);
+    const publicRoot =
+      process.env.NODE_ENV === "production"
+        ? path.resolve(process.cwd(), "dist", "public")
+        : path.resolve(process.cwd(), "client", "public");
+    const targetPath = path.join(publicRoot, "uploads", key);
+    await fs.mkdir(path.dirname(targetPath), { recursive: true });
+    await fs.writeFile(targetPath, data);
+    return { key, url: `/uploads/${key}` };
+  }
+
   const { baseUrl, apiKey } = getStorageConfig();
   const key = normalizeKey(relKey);
   const uploadUrl = buildUploadUrl(baseUrl, key);

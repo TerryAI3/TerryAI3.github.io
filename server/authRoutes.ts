@@ -2,8 +2,8 @@ import express, { Express, Request, Response } from "express";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { hashPassword, verifyPassword } from "./auth";
 import { getUserByEmail, createEmailUser } from "./db";
-
-const COOKIE_NAME = "session";
+import { COOKIE_NAME } from "@shared/const";
+import { sdk } from "./_core/sdk";
 
 export function registerAuthRoutes(app: Express) {
   // Login endpoint
@@ -27,13 +27,13 @@ export function registerAuthRoutes(app: Express) {
       }
 
       // Set session cookie
-      const sessionData = JSON.stringify({
-        userId: user.id,
-        email: user.email,
-        role: user.role,
+      const sessionToken = await sdk.signSession({
+        openId: user.openId || `email:${user.email}`,
+        appId: process.env.VITE_APP_ID || process.env.APP_ID || "zuodii-prod",
+        name: user.name || user.email || "Admin",
       });
       const cookieOptions = getSessionCookieOptions(req);
-      res.cookie(COOKIE_NAME, sessionData, cookieOptions);
+      res.cookie(COOKIE_NAME, sessionToken, cookieOptions);
 
       return res.json({
         success: true,

@@ -32,7 +32,7 @@ export const appRouter = router({
     create: protectedProcedure
       .input(z.object({
         seriesId: z.number(),
-        categoryId: z.number().optional(),
+        categoryId: z.number().nullable().optional(),
         name: z.string(),
         nameEn: z.string().optional(),
         slug: z.string(),
@@ -46,7 +46,7 @@ export const appRouter = router({
         if (ctx.user?.role !== 'admin') throw new Error('Only admins can create products');
         await createProduct({
           seriesId: input.seriesId,
-          categoryId: input.categoryId,
+          categoryId: input.categoryId ?? undefined,
           name: input.name,
           nameEn: input.nameEn,
           slug: input.slug,
@@ -63,9 +63,18 @@ export const appRouter = router({
       .input(z.object({
         id: z.number(),
         name: z.string().optional(),
+        nameEn: z.string().optional(),
+        slug: z.string().optional(),
+        seriesId: z.number().optional(),
+        categoryId: z.number().nullable().optional(),
         description: z.string().optional(),
+        specifications: z.string().optional(),
         price: z.string().optional(),
         imageUrl: z.string().optional(),
+        images: z.string().optional(),
+        sortOrder: z.number().optional(),
+        isFeatured: z.number().optional(),
+        isActive: z.number().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
         if (ctx.user?.role !== 'admin') throw new Error('Only admins can update products');
@@ -231,12 +240,16 @@ export const appRouter = router({
       .input(z.object({
         id: z.number(),
         title: z.string().optional(),
+        slug: z.string().optional(),
+        category: z.string().optional(),
         description: z.string().optional(),
         mainImage: z.string().optional(),
         images: z.string().optional(),
         products: z.string().optional(),
         location: z.string().optional(),
         completedDate: z.string().optional(),
+        sortOrder: z.number().optional(),
+        isActive: z.number().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
         if (ctx.user?.role !== 'admin') throw new Error('Only admins can update cases');

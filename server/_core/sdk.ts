@@ -269,6 +269,9 @@ class SDKServer {
     const sessionUserId = session.openId;
     const signedInAt = new Date();
     let user = await db.getUserByOpenId(sessionUserId);
+    if (!user && sessionUserId.startsWith("email:")) {
+      user = await db.getUserByEmail(sessionUserId.slice("email:".length));
+    }
 
     // If user not in DB, sync from OAuth server automatically
     if (!user) {
@@ -292,10 +295,12 @@ class SDKServer {
       throw ForbiddenError("User not found");
     }
 
-    await db.upsertUser({
-      openId: user.openId,
-      lastSignedIn: signedInAt,
-    });
+    if (user.openId) {
+      await db.upsertUser({
+        openId: user.openId,
+        lastSignedIn: signedInAt,
+      });
+    }
 
     return user;
   }
